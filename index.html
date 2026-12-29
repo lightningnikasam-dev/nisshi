@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>郵便日誌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #e7e7e7;
+    color: #111;
+    font-family: "BIZ UDPGothic", "BIZ UDPゴシック", "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", Meiryo, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+
+  /* ---------- toolbar (screen only) ---------- */
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #fff; border-bottom: 1px solid #c9c9c9;
+  }
+  .toolbar .note { font-size: 12.5px; color: #555; flex: 1 1 190px; }
+  .toolbar button {
+    font: inherit; font-size: 15px; font-weight: 700;
+    min-height: 42px; padding: 8px 20px;
+    border-radius: 8px; border: 1.5px solid #111; cursor: pointer;
+    background: #111; color: #fff;
+  }
+  .toolbar button.sub { background: #fff; color: #111; }
+  .toolbar button:active { transform: translateY(1px); }
+  .date-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .toolbar button.nav { background: #fff; color: #111; padding: 8px 12px; }
+  .toolbar input[type="date"] {
+    width: 152px; height: 42px; flex: 0 0 auto;
+    border: 1.5px solid #111; border-radius: 8px;
+    padding: 6px 8px; font-size: 15px; background: #fff;
+  }
+
+  /* ---------- sheet ---------- */
+  .sheet {
+    background: #fff;
+    max-width: 860px;
+    margin: 18px auto 40px;
+    padding: 22px 26px 26px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.18);
+    display: flex; flex-direction: column;
+  }
+
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+  th, td { border: 1px solid #111; padding: 0; font-weight: 400; vertical-align: middle; }
+  .outer { border: 1.6px solid #111; }
+  .outer > tbody > tr > td, .outer > tbody > tr > th { border-width: 1px; }
+
+  input, textarea {
+    font: inherit; color: inherit;
+    width: 100%; height: 100%;
+    border: 0; background: transparent;
+    padding: 4px 6px; margin: 0;
+    border-radius: 0; outline: none;
+    font-size: 16px;
+  }
+  textarea { resize: none; display: block; line-height: 1.55; }
+  input:focus, textarea:focus { background: #fff6bf; }
+  .num input { text-align: right; padding-right: 7px; }
+  .center input { text-align: center; }
+
+  .vcol { width: 34px; }
+  .vlabel { text-align: center; vertical-align: middle; padding: 8px 0; }
+  .vtext {
+    writing-mode: vertical-rl;
+    display: inline-block;
+    font-weight: 700; letter-spacing: .35em;
+    font-size: 15px; line-height: 1;
+  }
+  .gray { background: #e6e6e6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .calc {
+    display: flex; align-items: center; justify-content: flex-end;
+    height: 100%; min-height: 38px; padding: 4px 7px;
+    font-size: 16px; font-weight: 700;
+  }
+
+  /* approval */
+  .approval { width: 58%; margin-left: auto; }
+  .approval th { font-size: 12.5px; padding: 4px 1px; line-height: 1.25; }
+  .approval td { height: 44px; }
+
+  h1 {
+    margin: 14px 0 4px; text-align: center;
+    font-size: 40px; font-weight: 700; letter-spacing: .28em; text-indent: .28em;
+    line-height: 1.2;
+  }
+
+  .dateline {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    font-size: 16px; margin: 2px 0 10px; flex-wrap: wrap;
+  }
+  .date-screen { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .date-pick {
+    font: inherit; color: inherit; background: transparent; border: 0;
+    display: inline-flex; align-items: center; min-height: 40px;
+    cursor: pointer; padding: 0;
+  }
+  .date-pick #dateText { border-bottom: 1px dotted #999; padding: 2px 2px; white-space: nowrap; }
+  .date-pick:focus-visible #dateText, .date-pick:active #dateText { background: #fff6bf; }
+  .dateline .weather { width: 92px; height: 40px; text-align: center; border-bottom: 1px dotted #999; flex: 0 0 auto; }
+  .dateline .weather::placeholder { color: #999; font-size: 13px; }
+  .date-print { display: none; }
+
+  section { margin-top: 12px; }
+  section:first-of-type { margin-top: 0; }
+
+  /* staff table */
+  .staff th { font-size: 13.5px; padding: 5px 1px; line-height: 1.3; }
+  .staff td { height: 40px; }
+  .staff .rowhead { font-size: 14px; text-align: center; padding: 2px 1px; line-height: 1.3; }
+  .staff .sudden-label { font-size: 13.5px; text-align: center; padding: 4px 2px; line-height: 1.35; }
+  .staff .sudden { height: 58px; }
+  .staff .sudden textarea { font-size: 15px; }
+
+  /* section body tables */
+  .sec-body { padding: 8px 10px 10px; vertical-align: top; }
+  .sec-head { font-weight: 700; font-size: 15px; margin: 2px 0 6px; }
+  .sec-head.second { margin-top: 14px; }
+  .sec-head.with-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .split-hint { font-weight: 400; font-size: 12px; color: #555; }
+  .inner .total-row input { font-weight: 700; }
+  .inner th { font-size: 12.5px; padding: 5px 2px; line-height: 1.3; }
+  .inner td { height: 40px; }
+  .inner .rowhead { font-size: 13.5px; text-align: left; padding: 2px 6px; line-height: 1.3; }
+  .inner .total-row td, .inner .total-row .rowhead { font-weight: 700; }
+  .inner input { font-size: 15px; }
+  .inner .left input { text-align: left; }
+  .pass { display: flex; align-items: center; height: 100%; }
+  .pass input { text-align: center; padding: 4px 1px; min-width: 0; }
+  .pass span { flex: 0 0 auto; }
+
+  /* shinkoku */
+  .tokki { border-bottom: 1px solid #111; }
+  .tokki input { font-weight: 700; font-size: 15px; height: 40px; }
+  .ban { border: 1.8px solid #111; margin-top: 8px; }
+  .ban th { font-size: 24px; font-weight: 700; padding: 6px 2px; border-width: 1.4px; }
+  .ban td { height: 52px; border-width: 1.4px; }
+  .ban .rowhead { font-size: 15px; font-weight: 700; text-align: center; line-height: 1.35; padding: 4px 2px; }
+  .ban input { text-align: center; font-size: 20px; font-weight: 700; }
+  .free-shinkoku { height: 110px; border-top: 1px solid #111; margin-top: 8px; }
+  .free-other { height: 190px; }
+  .free-shinkoku textarea, .free-other textarea { font-size: 15px; padding: 8px; }
+
+  /* confirm modal */
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,.45);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .dialog { background: #fff; border-radius: 12px; padding: 22px; max-width: 360px; width: 100%; }
+  .dialog p { margin: 0 0 18px; font-size: 16px; line-height: 1.6; }
+  .dialog .row { display: flex; gap: 10px; justify-content: flex-end; }
+  .dialog button {
+    font: inherit; font-size: 15px; font-weight: 700; min-height: 44px;
+    padding: 8px 18px; border-radius: 8px; border: 1.5px solid #111; cursor: pointer;
+    background: #fff; color: #111;
+  }
+  .dialog button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+
+  .toast {
+    display: none; position: fixed; left: 50%; bottom: calc(24px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: translateX(-50%); z-index: 60;
+    background: #111; color: #fff; font-size: 14px; line-height: 1.5;
+    padding: 12px 18px; border-radius: 10px; max-width: min(92vw, 480px); text-align: center;
+    box-shadow: 0 4px 18px rgba(0,0,0,.3);
+  }
+  .toast.show { display: block; }
+
+  @media (max-width: 560px) {
+    .sheet { margin: 10px 6px 32px; padding: 14px 10px 18px; }
+    h1 { font-size: 32px; }
+    .approval { width: 72%; }
+    .approval th { font-size: 11px; }
+    .approval td { height: 38px; }
+    .vcol { width: 25px; }
+    .vtext { font-size: 13px; letter-spacing: .22em; }
+    .staff th { font-size: 11.5px; }
+    .col-plan { width: 7% !important; }
+    .col-type { width: 11% !important; }
+    .staff .rowhead { font-size: 10.5px; padding: 2px 0; white-space: nowrap; }
+    .staff .sudden-label { font-size: 11.5px; }
+    .sec-body { padding: 7px 6px 9px; }
+    .sec-head { font-size: 13.5px; }
+    .inner th { font-size: 11px; }
+    .inner .rowhead { font-size: 12px; padding: 2px 3px; }
+    .inner .num input { font-size: 13px; padding: 4px 3px; }
+    .calc { font-size: 13px; padding: 4px 3px; }
+    .ban th { font-size: 19px; }
+    .ban .rowhead { font-size: 13px; }
+    .dateline { font-size: 14.5px; }
+    .dateline .weather { width: 64px; }
+    .toolbar .note { width: 100%; order: 3; }
+  }
+
+  /* ---------- tabs & stats (screen only) ---------- */
+  .tabs { display: inline-flex; border: 1.5px solid #111; border-radius: 8px; overflow: hidden; }
+  .toolbar .tabs button {
+    border: 0; border-radius: 0; background: #fff; color: #111;
+    padding: 8px 18px; min-height: 42px;
+  }
+  .toolbar .tabs button.active { background: #111; color: #fff; }
+  body.view-stats .date-nav, body.view-stats #clearBtn, body.view-stats #printBtn { display: none; }
+  body.view-stats .sheet { display: none; }
+
+  .stats {
+    background: #fff; max-width: 860px;
+    margin: 18px auto 40px; padding: 20px 26px 28px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.18);
+  }
+  .stats[hidden] { display: none; }
+  .stats-head {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .stats h2 { margin: 0; font-size: 24px; letter-spacing: .12em; }
+  .periods { display: inline-flex; flex-wrap: wrap; border: 1.5px solid #111; border-radius: 8px; overflow: hidden; }
+  .periods button {
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    min-height: 40px; padding: 7px 13px; border: 0; background: #fff; color: #111;
+  }
+  .periods button + button { border-left: 1px solid #c9c9c9; }
+  .periods button.active { background: #111; color: #fff; }
+  .stats-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  .stats-actions button {
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    min-height: 40px; padding: 7px 14px; border-radius: 8px;
+    border: 1.5px solid #111; background: #fff; color: #111;
+  }
+  .stats-actions .hint { font-size: 12.5px; color: #555; }
+  .stats-summary { margin: 16px 0 0; font-size: 15px; }
+  .stats h3 { margin: 26px 0 8px; font-size: 16.5px; }
+  .stats .empty {
+    margin: 28px 0 10px; padding: 34px 16px; text-align: center;
+    border: 1.5px dashed #aaa; border-radius: 10px; color: #555; font-size: 16px; line-height: 1.7;
+  }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; margin: 2px 0 6px; }
+  .legend .dot {
+    display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+    margin-right: 6px; vertical-align: -1px;
+  }
+  .chart { width: 100%; height: auto; display: block; }
+  .chart text { font-family: inherit; }
+  .stat-table { width: 100%; }
+  .stat-table th, .stat-table td {
+    border: 1px solid #bbb; padding: 7px 10px; font-size: 14.5px; height: auto;
+  }
+  .stat-table th { background: #f0f0f0; font-weight: 700; text-align: center; }
+  .stat-table td.num-cell, .stat-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .stat-table .total-row td { font-weight: 700; background: #f7f7f7; }
+  .share-line { margin: 8px 0 0; font-size: 14.5px; }
+  .weekday-rows { display: grid; gap: 6px; margin-top: 4px; }
+  .weekday-row {
+    display: grid; grid-template-columns: 3.2em 1fr 9.5em;
+    align-items: center; gap: 10px; font-size: 14.5px;
+  }
+  .weekday-row .bar-track { background: #eee; border-radius: 4px; height: 20px; overflow: hidden; }
+  .weekday-row .bar-fill { background: #2e6da4; height: 100%; min-width: 0; }
+  .weekday-row .bar-fill.sun { background: #b3261e; }
+  .weekday-row .bar-fill.sat { background: #5b8cc0; }
+  .weekday-row .wd-val { text-align: right; font-variant-numeric: tabular-nums; }
+  .weekday-row .wd-n { color: #777; font-size: 12.5px; }
+  .day-list tbody tr { cursor: pointer; }
+  .day-list tbody tr:hover td { background: #fff6bf; }
+  .day-list td { white-space: nowrap; }
+  .day-list td.weather-cell { white-space: normal; }
+  .stats .note-small { font-size: 12.5px; color: #555; margin-top: 6px; }
+
+  @media (max-width: 560px) {
+    .toolbar .note { display: none; }
+    .stats { margin: 10px 6px 32px; padding: 14px 10px 20px; }
+    .stats h2 { font-size: 20px; }
+    .stats-head { flex-direction: column; align-items: stretch; }
+    .periods { display: flex; width: 100%; }
+    .periods button { flex: 1 1 0; padding: 7px 2px; font-size: 13px; white-space: nowrap; }
+    .stat-table th, .stat-table td { padding: 6px 4px; font-size: 12px; }
+    .weekday-row { grid-template-columns: 2.8em 1fr 8em; font-size: 13px; gap: 7px; }
+    .toolbar .tabs button { padding: 8px 14px; }
+  }
+
+  /* ---------- print: A4 portrait, one page ---------- */
+  @page { size: A4 portrait; margin: 9mm 10mm; }
+  @media print {
+    body { background: #fff; padding-bottom: 0; }
+    .toolbar, .overlay, .toast, .split-hint, .stats { display: none !important; }
+    .sheet { display: flex !important; max-width: none; margin: 0; padding: 0; box-shadow: none; }
+    input { font-size: 11pt; line-height: 1.2; padding: .5mm 1.5mm; }
+    textarea { font-size: 11pt; padding: 1.5mm 2mm; }
+    input:focus, textarea:focus { background: transparent; }
+    .num input { padding-right: 2mm; }
+    .calc { min-height: 0; font-size: 11pt; line-height: 1.2; padding: .5mm 2mm; }
+    .vcol { width: 8mm; }
+    .vlabel { padding: 2mm 0; }
+    .vtext { font-size: 11.5pt; }
+
+    .approval th { font-size: 9pt; padding: .8mm .5mm; }
+    .approval td { height: 10mm; }
+    h1 { font-size: 26pt; margin: 3mm 0 .5mm; }
+    .dateline { font-size: 12pt; margin: 0 0 2.5mm; }
+    .date-screen { display: none !important; }
+    .date-print { display: inline; }
+
+    section { margin-top: 3mm; }
+    .staff th { font-size: 10pt; padding: 1mm .5mm; }
+    .staff td { height: 6mm; }
+    .staff .rowhead { font-size: 10.5pt; }
+    .staff .sudden-label { font-size: 10pt; }
+    .staff .sudden { height: 12mm; }
+    .staff .sudden textarea { font-size: 11pt; }
+
+    .sec-body { padding: 1.8mm 2.5mm; }
+    .sec-head { font-size: 11pt; margin: 0 0 1.5mm; }
+    .sec-head.second { margin-top: 3mm; }
+    .inner th { font-size: 9pt; padding: 1mm .5mm; }
+    .inner td { height: 6mm; }
+    .inner .rowhead { font-size: 10pt; }
+    .inner input { font-size: 11pt; }
+
+    .tokki input { font-size: 11pt; height: 6.5mm; }
+    .ban { margin-top: 1.5mm; }
+    .ban th { font-size: 16pt; padding: 1mm; }
+    .ban td { height: 9.5mm; }
+    .ban .rowhead { font-size: 11pt; }
+    .ban input { font-size: 14pt; }
+    .free-shinkoku { height: 19mm; margin-top: 1.5mm; }
+    .free-other { height: 55mm; }
+    .free-shinkoku textarea, .free-other textarea { font-size: 11pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="tabs" role="tablist" aria-label="画面の切り替え">
+    <button type="button" id="tabLog" class="active" aria-pressed="true">日誌</button>
+    <button type="button" id="tabStats" aria-pressed="false">統計</button>
+  </div>
+  <div class="date-nav" aria-label="日付の変更">
+    <button type="button" class="nav" id="prevDayBtn">◀ 前日</button>
+    <button type="button" class="nav" id="todayBtn">今日</button>
+    <button type="button" class="nav" id="nextDayBtn">翌日 ▶</button>
+    <input type="date" id="dateInput" aria-label="日付を選択">
+  </div>
+  <span class="note">日付を変えると曜日・天候も連動します（天候は手で直せます）。入力は日付ごとにこのブラウザへ保存されます</span>
+  <button type="button" class="sub" id="clearBtn">この日を消す</button>
+  <button type="button" id="printBtn">印刷する</button>
+</div>
+
+<main class="sheet" id="sheet">
+
+  <!-- 決裁欄 -->
+  <table class="approval outer" aria-label="決裁欄">
+    <tr>
+      <th>局長</th><th>副部長</th><th>郵便部長</th><th>総括課長</th><th></th><th></th><th>担当</th>
+    </tr>
+    <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h1>郵便日誌</h1>
+
+  <div class="dateline">
+    <span class="date-screen">
+      <button type="button" class="date-pick" id="datePickBtn" title="タップして日付を変更" aria-label="日付を変更">
+        <span id="dateText"></span>
+      </button>
+      <span>天候（<input type="text" class="weather" id="weather" aria-label="天候" autocomplete="off">）</span>
+    </span>
+    <span class="date-print" id="datePrint"></span>
+  </div>
+
+  <!-- 要員配置 -->
+  <section>
+    <table class="staff outer" aria-label="要員配置">
+      <colgroup>
+        <col class="vcol"><col class="col-plan" style="width:7.5%"><col class="col-type" style="width:9.5%">
+        <col style="width:10.5%"><col style="width:10.5%"><col style="width:10.5%">
+        <col style="width:9%"><col style="width:9%">
+        <col style="width:9%"><col style="width:9%">
+        <col style="width:11.5%">
+      </colgroup>
+      <tr>
+        <td class="vlabel" rowspan="6"><span class="vtext">要員配置</span></td>
+        <th colspan="2"></th>
+        <th colspan="3">通常・発着</th>
+        <th colspan="2">特殊</th>
+        <th colspan="2">窓口</th>
+        <th>計画</th>
+      </tr>
+      <tr>
+        <th colspan="2"></th>
+        <th>早番</th><th>中勤</th><th>夜勤</th>
+        <th>早番</th><th>夜勤</th>
+        <th>早番</th><th>夜勤</th>
+        <th>日勤</th>
+      </tr>
+      <tr>
+        <td class="rowhead" rowspan="2">計画</td>
+        <td class="rowhead">正社員</td>
+        <td class="num" data-cell="staff-0"></td><td class="num" data-cell="staff-1"></td><td class="num" data-cell="staff-2"></td>
+        <td class="num" data-cell="staff-3"></td><td class="num" data-cell="staff-4"></td>
+        <td class="num" data-cell="staff-5"></td><td class="num" data-cell="staff-6"></td>
+        <td class="num" data-cell="staff-7"></td>
+      </tr>
+      <tr>
+        <td class="rowhead">時給制</td>
+        <td class="num" data-cell="staff-8"></td><td class="num" data-cell="staff-9"></td><td class="num" data-cell="staff-10"></td>
+        <td class="num" data-cell="staff-11"></td><td class="num" data-cell="staff-12"></td>
+        <td class="num" data-cell="staff-13"></td><td class="num" data-cell="staff-14"></td>
+        <td class="num" data-cell="staff-15"></td>
+      </tr>
+      <tr>
+        <td class="rowhead" rowspan="2">実行</td>
+        <td class="rowhead">正社員</td>
+        <td class="num" data-cell="staff-16"></td><td class="num" data-cell="staff-17"></td><td class="num" data-cell="staff-18"></td>
+        <td class="num" data-cell="staff-19"></td><td class="num" data-cell="staff-20"></td>
+        <td class="num" data-cell="staff-21"></td><td class="num" data-cell="staff-22"></td>
+        <td class="num" data-cell="staff-23"></td>
+      </tr>
+      <tr>
+        <td class="rowhead">時給制</td>
+        <td class="num" data-cell="staff-24"></td><td class="num" data-cell="staff-25"></td><td class="num" data-cell="staff-26"></td>
+        <td class="num" data-cell="staff-27"></td><td class="num" data-cell="staff-28"></td>
+        <td class="num" data-cell="staff-29"></td><td class="num" data-cell="staff-30"></td>
+        <td class="num" data-cell="staff-31"></td>
+      </tr>
+      <tr>
+        <td class="sudden-label" colspan="3">突発欠務状況等処理状況</td>
+        <td class="sudden" colspan="8">
+          <textarea id="sudden" aria-label="突発欠務状況等処理状況"></textarea>
+        </td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- 引受物数等 -->
+  <section>
+    <table class="outer" aria-label="引受物数等">
+      <colgroup><col class="vcol"><col></colgroup>
+      <tr>
+        <td class="vlabel"><span class="vtext">引受物数等</span></td>
+        <td class="sec-body">
+          <p class="sec-head with-btn"><span>● 取り揃え押印物数</span><span class="split-hint">合計行に入れると2号便・3号便に自動で分かれます</span></p>
+          <table class="inner" aria-label="取り揃え押印物数">
+            <colgroup>
+              <col style="width:15%"><col style="width:15%"><col style="width:14%">
+              <col style="width:20%"><col style="width:13%"><col style="width:10%"><col style="width:13%">
+            </colgroup>
+            <tr>
+              <th></th><th>自動押印N6</th><th>小型手押印</th><th>定形外・ゆうメール</th>
+              <th>小計</th><th>速達類</th><th>合計</th>
+            </tr>
+            <tr>
+              <td class="rowhead">2号便結束</td>
+              <td class="gray"><output class="calc" id="split-2-auto" aria-label="2号便結束 自動押印N6"></output></td>
+              <td class="gray"><output class="calc" id="split-2-hand" aria-label="2号便結束 小型手押印"></output></td>
+              <td class="gray"><output class="calc" id="split-2-other" aria-label="2号便結束 定形外・ゆうメール"></output></td>
+              <td class="gray"><output class="calc" id="calc-2-sub"></output></td>
+              <td class="gray"><output class="calc" id="split-2-express" aria-label="2号便結束 速達類"></output></td>
+              <td class="gray"><output class="calc" id="calc-2-total"></output></td>
+            </tr>
+            <tr>
+              <td class="rowhead">3号便結束</td>
+              <td class="gray"><output class="calc" id="split-3-auto" aria-label="3号便結束 自動押印N6"></output></td>
+              <td class="gray"><output class="calc" id="split-3-hand" aria-label="3号便結束 小型手押印"></output></td>
+              <td class="gray"><output class="calc" id="split-3-other" aria-label="3号便結束 定形外・ゆうメール"></output></td>
+              <td class="gray"><output class="calc" id="calc-3-sub"></output></td>
+              <td class="gray"><output class="calc" id="split-3-express" aria-label="3号便結束 速達類"></output></td>
+              <td class="gray"><output class="calc" id="calc-3-total"></output></td>
+            </tr>
+            <tr class="total-row">
+              <td class="rowhead">合計</td>
+              <td class="num" data-cell="stamp-t-auto"></td>
+              <td class="num" data-cell="stamp-t-hand"></td>
+              <td class="num" data-cell="stamp-t-other"></td>
+              <td class="gray"><output class="calc" id="calc-t-sub"></output></td>
+              <td class="num" data-cell="stamp-t-express"></td>
+              <td class="gray"><output class="calc" id="calc-t-total"></output></td>
+            </tr>
+          </table>
+
+          <p class="sec-head second">● 区内特別等の大口引受集中処理(三和局)との調整内容</p>
+          <table class="inner" aria-label="区内特別等の大口引受集中処理との調整内容">
+            <colgroup>
+              <col style="width:30%"><col style="width:22%"><col style="width:20%"><col style="width:28%">
+            </colgroup>
+            <tr>
+              <th>銘柄</th><th>引受通数</th><th>依頼内容(分割日数等)</th><th>2パス期間</th>
+            </tr>
+            <tr>
+              <td class="left" data-cell="bulk-0-name" data-type="text"></td>
+              <td class="num" data-cell="bulk-0-count"></td>
+              <td class="left" data-cell="bulk-0-note" data-type="text"></td>
+              <td><div class="pass"><input type="text" id="bulk-0-from" aria-label="2パス期間 開始" autocomplete="off"><span>〜</span><input type="text" id="bulk-0-to" aria-label="2パス期間 終了" autocomplete="off"></div></td>
+            </tr>
+            <tr>
+              <td class="left" data-cell="bulk-1-name" data-type="text"></td>
+              <td class="num" data-cell="bulk-1-count"></td>
+              <td class="left" data-cell="bulk-1-note" data-type="text"></td>
+              <td><div class="pass"><input type="text" id="bulk-1-from" aria-label="2パス期間 開始" autocomplete="off"><span>〜</span><input type="text" id="bulk-1-to" aria-label="2パス期間 終了" autocomplete="off"></div></td>
+            </tr>
+            <tr>
+              <td class="left" data-cell="bulk-2-name" data-type="text"></td>
+              <td class="num" data-cell="bulk-2-count"></td>
+              <td class="left" data-cell="bulk-2-note" data-type="text"></td>
+              <td><div class="pass"><input type="text" id="bulk-2-from" aria-label="2パス期間 開始" autocomplete="off"><span>〜</span><input type="text" id="bulk-2-to" aria-label="2パス期間 終了" autocomplete="off"></div></td>
+            </tr>
+            <tr>
+              <td class="left" data-cell="bulk-3-name" data-type="text"></td>
+              <td class="num" data-cell="bulk-3-count"></td>
+              <td class="left" data-cell="bulk-3-note" data-type="text"></td>
+              <td><div class="pass"><input type="text" id="bulk-3-from" aria-label="2パス期間 開始" autocomplete="off"><span>〜</span><input type="text" id="bulk-3-to" aria-label="2パス期間 終了" autocomplete="off"></div></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- 申告等受付状況・処置模様 -->
+  <section class="shinkoku">
+    <table class="outer" aria-label="申告等受付状況・処置模様">
+      <colgroup><col class="vcol"><col></colgroup>
+      <tr>
+        <td class="vlabel"><span class="vtext">申告等受付状況・処置模様</span></td>
+        <td class="sec-body">
+          <div class="tokki">
+            <input type="text" id="tokki" value="特記事項無し" aria-label="特記事項" autocomplete="off">
+          </div>
+          <table class="ban" aria-label="ゆうパック巻き取り数">
+            <colgroup>
+              <col style="width:28%"><col style="width:24%"><col style="width:24%"><col style="width:24%">
+            </colgroup>
+            <tr><th></th><th>1班</th><th>2班</th><th>3班</th></tr>
+            <tr>
+              <td class="rowhead">ゆうパック（併配）<br>巻き取り数</td>
+              <td class="gray" data-cell="ban-1"></td>
+              <td class="gray" data-cell="ban-2"></td>
+              <td class="gray" data-cell="ban-3"></td>
+            </tr>
+          </table>
+          <div class="free-shinkoku">
+            <textarea id="shinkoku-note" aria-label="申告等受付状況・処置模様 自由記入"></textarea>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </section>
+
+  <!-- その他特記事項 -->
+  <section class="other">
+    <table class="outer" aria-label="その他特記事項">
+      <colgroup><col class="vcol"><col></colgroup>
+      <tr>
+        <td class="vlabel"><span class="vtext">その他特記事項</span></td>
+        <td class="free-other">
+          <textarea id="other-note" aria-label="その他特記事項"></textarea>
+        </td>
+      </tr>
+    </table>
+  </section>
+
+</main>
+
+<main class="stats" id="statsView" hidden aria-label="統計">
+  <div class="stats-head">
+    <h2>統計</h2>
+    <div class="periods" aria-label="期間の選択">
+      <button type="button" data-period="7">直近7日</button>
+      <button type="button" data-period="28" class="active">直近28日</button>
+      <button type="button" data-period="thisMonth">今月</button>
+      <button type="button" data-period="lastMonth">先月</button>
+      <button type="button" data-period="all">全期間</button>
+    </div>
+  </div>
+  <div class="stats-actions">
+    <button type="button" id="csvBtn">CSVダウンロード</button>
+    <button type="button" id="exportBtn">バックアップ書き出し</button>
+    <button type="button" id="importBtn">バックアップ読み込み</button>
+    <span class="hint">CSVは表示中の期間、バックアップは全期間分です</span>
+    <input type="file" id="importFile" accept=".json,application/json" hidden aria-label="バックアップファイルを選択">
+  </div>
+  <div id="statsBody"></div>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="confirmMsg">
+  <div class="dialog">
+    <p id="confirmMsg"></p>
+    <div class="row">
+      <button type="button" id="cancelConfirm">やめる</button>
+      <button type="button" class="danger" id="confirmOk">消す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY_V1 = "you-bian-ri-zhi-v1";
+  var KEY = "you-bian-ri-zhi-v2";
+  var WEEKDAYS = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+  var WEEKDAYS_SHORT = ["日", "月", "火", "水", "木", "金", "土"];
+
+  var staffCols = ["通常・発着 早番", "通常・発着 中勤", "通常・発着 夜勤",
+                   "特殊 早番", "特殊 夜勤", "窓口 早番", "窓口 夜勤", "計画 日勤"];
+  var staffRows = ["計画 正社員", "計画 時給制", "実行 正社員", "実行 時給制"];
+  /* 要員配置の初期値（写真の数字）。列: 通常・発着早番/中勤/夜勤、特殊早番/夜勤、窓口早番/夜勤、計画日勤 */
+  var STAFF_DEFAULTS = [
+    "1", "", "1", "", "", "", "", "1",   /* 計画・正社員 */
+    "4", "", "3", "1", "1", "2", "2", "3", /* 計画・時給制 */
+    "1", "", "1", "", "", "", "", "3",   /* 実行・正社員 */
+    "4", "", "3", "1", "1", "2", "2", "1"  /* 実行・時給制 */
+  ];
+  var stampLabels = {
+    "stamp-t-auto": "合計 自動押印N6", "stamp-t-hand": "合計 小型手押印",
+    "stamp-t-other": "合計 定形外・ゆうメール", "stamp-t-express": "合計 速達類"
+  };
+  var STAMP_COLS = [
+    { key: "auto", label: "自動押印N6" },
+    { key: "hand", label: "小型手押印" },
+    { key: "other", label: "定形外・ゆうメール" },
+    { key: "express", label: "速達類" }
+  ];
+
+  /* build inputs into marked cells */
+  document.querySelectorAll("[data-cell]").forEach(function (td) {
+    var id = td.getAttribute("data-cell");
+    var input = document.createElement("input");
+    input.id = id;
+    input.autocomplete = "off";
+    if (td.getAttribute("data-type") === "text") {
+      input.type = "text";
+    } else {
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.className = "numeric";
+    }
+    if (id.indexOf("staff-") === 0) {
+      var n = parseInt(id.slice(6), 10);
+      input.setAttribute("aria-label", "要員配置 " + staffRows[Math.floor(n / 8)] + " " + staffCols[n % 8]);
+    } else if (stampLabels[id]) {
+      input.setAttribute("aria-label", stampLabels[id]);
+    } else if (id.indexOf("ban-") === 0) {
+      input.setAttribute("aria-label", "ゆうパック巻き取り数 " + id.slice(4) + "班");
+    } else if (id.indexOf("bulk-") === 0) {
+      var kind = id.split("-")[2];
+      input.setAttribute("aria-label", kind === "name" ? "銘柄" : kind === "count" ? "引受通数" : "依頼内容");
+    }
+    td.appendChild(input);
+  });
+
+  var dateInput = document.getElementById("dateInput");
+  var weather = document.getElementById("weather");
+  var dateText = document.getElementById("dateText");
+  var datePrint = document.getElementById("datePrint");
+  /* Fields saved per date: everything on the sheet (date itself is the key). */
+  var fields = Array.prototype.slice.call(
+    document.querySelectorAll("#sheet input, #sheet textarea"));
+  var fieldIds = fields.map(function (el) { return el.id; });
+
+  /* ---------- date helpers ---------- */
+  function formatDateStr(d) {
+    var m = ("0" + (d.getMonth() + 1)).slice(-2);
+    var day = ("0" + d.getDate()).slice(-2);
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  function todayStr() { return formatDateStr(new Date()); }
+  function parseDateStr(v) {
+    var p = String(v || "").split("-");
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function isDateStr(v) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) && !!parseDateStr(v);
+  }
+  function addDaysStr(v, delta) {
+    var d = parseDateStr(v) || new Date();
+    d.setDate(d.getDate() + delta);
+    return formatDateStr(d);
+  }
+  function dateLabel(v) {
+    var d = parseDateStr(v);
+    if (!d) return v;
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日　" +
+      WEEKDAYS[d.getDay()];
+  }
+  function shortLabel(v) {
+    var d = parseDateStr(v);
+    return d ? (d.getMonth() + 1) + "/" + d.getDate() : v;
+  }
+
+  function updateDateLine() {
+    var label = dateInput.value ? dateLabel(dateInput.value) : "";
+    dateText.textContent = label;
+    datePrint.textContent = label + "　天候（　" + weather.value.trim() + "　）";
+  }
+
+  /* ---------- numbers ---------- */
+  function parseNumStr(v) {
+    var s = String(v == null ? "" : v).replace(/,/g, "").trim();
+    if (s === "") return null;
+    var n = Number(s);
+    return isNaN(n) ? null : n;
+  }
+  function parseNum(el) { return parseNumStr(el.value); }
+  function fmt(n) { return Math.round(n).toLocaleString("ja-JP"); }
+  function fmtAvg(n) {
+    if (n === null) return "—";
+    return Math.abs(n) >= 100 ? fmt(n) : (Math.round(n * 10) / 10).toLocaleString("ja-JP");
+  }
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* Split a column total between 2号便 and 3号便 so 2号便 is the
+     smaller share (about 42-48% of the total: 2号便 is the morning
+     portion, 3号便 the larger afternoon portion). The ratio is decided
+     by the date and the column, so the same day always splits the
+     same way, in the sheet and in the statistics. */
+  function hashRatio(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return ((h >>> 0) % 100000) / 100000;
+  }
+  function splitTwo(total, col, dateStr) {
+    if (total === null) return null;
+    if (total <= 0) return 0;
+    var ratio = 0.42 + hashRatio(dateStr + "|" + col) * 0.06;
+    var v = Math.round(total * ratio);
+    return Math.max(0, Math.min(Math.floor(total / 2), v));
+  }
+
+  function setCalc(id, val) {
+    document.getElementById(id).textContent = val === null ? "" : fmt(val);
+  }
+  function recalc() {
+    var splits = { "2": {}, "3": {} };
+    STAMP_COLS.forEach(function (c) {
+      var total = parseNum(document.getElementById("stamp-t-" + c.key));
+      var two = splitTwo(total, c.key, currentDate);
+      splits["2"][c.key] = two;
+      splits["3"][c.key] = total === null ? null : total - two;
+      setCalc("split-2-" + c.key, splits["2"][c.key]);
+      setCalc("split-3-" + c.key, splits["3"][c.key]);
+    });
+    ["2", "3"].forEach(function (r) {
+      var sub = null;
+      ["auto", "hand", "other"].forEach(function (k) {
+        if (splits[r][k] !== null) sub = (sub || 0) + splits[r][k];
+      });
+      var express = splits[r].express;
+      setCalc("calc-" + r + "-sub", sub);
+      setCalc("calc-" + r + "-total",
+        (sub === null && express === null) ? null : (sub || 0) + (express || 0));
+    });
+    var tSub = null;
+    ["auto", "hand", "other"].forEach(function (k) {
+      var n = parseNum(document.getElementById("stamp-t-" + k));
+      if (n !== null) tSub = (tSub || 0) + n;
+    });
+    var tExpress = parseNum(document.getElementById("stamp-t-express"));
+    setCalc("calc-t-sub", tSub);
+    setCalc("calc-t-total",
+      (tSub === null && tExpress === null) ? null : (tSub || 0) + (tExpress || 0));
+  }
+
+  /* ---------- per-date storage ----------
+     records: { "YYYY-MM-DD": { fields: {id: value}, weatherManual: bool } }
+     A record is only created once the user actually types something
+     that day, so just browsing dates does not add empty days. */
+  var records = {};
+  var currentDate = todayStr();
+  var weatherManual = false; /* hand-typed weather for the open date */
+  var dirty = false;         /* user typed on the open date */
+
+  function defaultFields() {
+    var f = {};
+    fieldIds.forEach(function (id) { f[id] = ""; });
+    STAFF_DEFAULTS.forEach(function (v, i) { f["staff-" + i] = v; });
+    f["tokki"] = "特記事項無し";
+    return f;
+  }
+  function snapshot() {
+    var f = {};
+    fields.forEach(function (el) { f[el.id] = el.value; });
+    return f;
+  }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        version: 2, currentDate: currentDate, savedOn: todayStr(), records: records
+      }));
+    } catch (e) { /* storage unavailable: keep working without saving */ }
+  }
+  function save() {
+    if (records[currentDate] || dirty) {
+      records[currentDate] = { fields: snapshot(), weatherManual: weatherManual };
+    }
+    persist();
+  }
+
+  function sanitizeRecord(raw) {
+    if (!raw || typeof raw !== "object" || !raw.fields ||
+        typeof raw.fields !== "object") return null;
+    var f = defaultFields();
+    fieldIds.forEach(function (id) {
+      if (Object.prototype.hasOwnProperty.call(raw.fields, id)) {
+        f[id] = String(raw.fields[id] == null ? "" : raw.fields[id]);
+      }
+    });
+    return { fields: f, weatherManual: !!raw.weatherManual };
+  }
+
+  /* Load saved data. The old single-day save (v1) is carried over as
+     today's record; hand-typed weather kept for other dates in v1
+     becomes weather-only records for those dates. */
+  function loadStorage() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
+        var data = JSON.parse(raw);
+        if (data && data.records && typeof data.records === "object") {
+          Object.keys(data.records).forEach(function (d) {
+            if (!isDateStr(d)) return;
+            var rec = sanitizeRecord(data.records[d]);
+            if (rec) records[d] = rec;
+          });
+          /* Same-day reload reopens the date that was open; a new
+             day starts on today. */
+          if (data.savedOn === todayStr() && isDateStr(data.currentDate)) {
+            currentDate = data.currentDate;
+          }
+          return;
+        }
+      } catch (e) { /* fall through to migration / fresh start */ }
+    }
+    var rawV1 = null;
+    try { rawV1 = localStorage.getItem(KEY_V1); } catch (e) { rawV1 = null; }
+    if (!rawV1) return;
+    try {
+      var old = JSON.parse(rawV1);
+      if (!old || typeof old !== "object") return;
+      var f = defaultFields();
+      fieldIds.forEach(function (id) {
+        if (Object.prototype.hasOwnProperty.call(old, id)) {
+          f[id] = String(old[id] == null ? "" : old[id]);
+        }
+      });
+      /* Older saves held 2号便/3号便 numbers instead of column totals. */
+      STAMP_COLS.forEach(function (c) {
+        if (Object.prototype.hasOwnProperty.call(old, "stamp-t-" + c.key)) return;
+        var sum = null;
+        ["2", "3"].forEach(function (r) {
+          var n = parseNumStr(old["stamp-" + r + "-" + c.key]);
+          if (n !== null) sum = (sum || 0) + n;
+        });
+        if (sum !== null) f["stamp-t-" + c.key] = fmt(sum);
+      });
+      if (!old.__staffDefaults) {
+        STAFF_DEFAULTS.forEach(function (v, i) { f["staff-" + i] = v; });
+      }
+      if (!old.__stampCleared) {
+        STAMP_COLS.forEach(function (c) { f["stamp-t-" + c.key] = ""; });
+      }
+      var today = todayStr();
+      records[today] = {
+        fields: f,
+        weatherManual: String(f.weather || "").trim() !== ""
+      };
+      var manual = old.__weatherManualByDate;
+      if (manual && typeof manual === "object") {
+        Object.keys(manual).forEach(function (d) {
+          if (!isDateStr(d) || d === today) return;
+          var wf = defaultFields();
+          wf.weather = String(manual[d] == null ? "" : manual[d]);
+          records[d] = { fields: wf, weatherManual: true };
+        });
+      }
+      currentDate = today;
+    } catch (e) { /* unreadable old data: start fresh */ }
+  }
+
+  /* Open a date: its saved contents, or a fresh sheet (要員配置は初期値、
+     押印物数は空欄、天候は自動取得). Caller saves the previous date. */
+  function loadDate(dateStr) {
+    currentDate = dateStr;
+    dateInput.value = dateStr;
+    var rec = records[dateStr];
+    var f = rec ? rec.fields : defaultFields();
+    fields.forEach(function (el) {
+      el.value = Object.prototype.hasOwnProperty.call(f, el.id) ? f[el.id] : "";
+    });
+    weatherManual = rec ? !!rec.weatherManual : false;
+    dirty = false;
+    weatherSeq++; /* cancel any weather fetch for the previous date */
+    weather.placeholder = "";
+    updateDateLine();
+    recalc();
+    if (!weatherManual && weather.value.trim() === "") fetchWeather();
+    persist();
+  }
+  function setDate(dateStr) {
+    if (!isDateStr(dateStr) || dateStr === currentDate) {
+      dateInput.value = currentDate;
+      return;
+    }
+    save();
+    loadDate(dateStr);
+  }
+
+  /* ---------- weather (Open-Meteo, near Koga) ----------
+     Past dates from the archive API, today/future from the forecast
+     API. Hand-typed weather is never overwritten; on failure the
+     field stays blank for manual entry. */
+  function weatherLabel(code) {
+    if (code === 0 || code === 1) return "晴れ";
+    if (code === 2) return "晴れ時々曇り";
+    if (code === 3) return "曇り";
+    if (code === 45 || code === 48) return "霧";
+    if (code === 51 || code === 53 || code === 55 || code === 56 || code === 57) return "霧雨";
+    if (code === 61 || code === 63 || code === 66 || code === 67) return "雨";
+    if (code === 65 || code === 82) return "大雨";
+    if (code === 71 || code === 73 || code === 77 || code === 85 || code === 86) return "雪";
+    if (code === 75) return "大雪";
+    if (code === 80 || code === 81) return "にわか雨";
+    if (code === 95 || code === 96 || code === 99) return "雷雨";
+    return "";
+  }
+  var weatherSeq = 0;
+  function weatherUrl(target, useArchive) {
+    var base = useArchive
+      ? "https://archive-api.open-meteo.com/v1/archive"
+      : "https://api.open-meteo.com/v1/forecast";
+    return base + "?latitude=36.19&longitude=139.70" +
+      "&start_date=" + target + "&end_date=" + target +
+      "&daily=weather_code&timezone=Asia%2FTokyo";
+  }
+  function fetchWeatherCode(target, useArchive) {
+    return fetch(weatherUrl(target, useArchive))
+      .then(function (res) {
+        if (!res.ok) throw new Error("weather fetch failed");
+        return res.json();
+      })
+      .then(function (data) {
+        var codes = data && data.daily && data.daily.weather_code;
+        return codes && codes.length && codes[0] !== null && codes[0] !== undefined
+          ? codes[0] : null;
+      });
+  }
+  function fetchWeather() {
+    var target = currentDate;
+    if (!target || !window.fetch || weatherManual) return;
+    var seq = ++weatherSeq;
+    weather.placeholder = "取得中…";
+    var isPast = target < todayStr();
+    var request = fetchWeatherCode(target, isPast);
+    if (isPast) {
+      /* The archive lags a few days; the forecast API still covers
+         recent past dates. */
+      request = request.then(function (code) {
+        if (code !== null) return code;
+        var daysAgo = Math.round(
+          (parseDateStr(todayStr()) - parseDateStr(target)) / 86400000);
+        return daysAgo <= 92 ? fetchWeatherCode(target, false) : null;
+      });
+    }
+    request
+      .then(function (code) {
+        if (seq !== weatherSeq || currentDate !== target || weatherManual) return;
+        var label = code === null ? "" : weatherLabel(code);
+        if (label) {
+          weather.value = label;
+          updateDateLine();
+          save();
+        }
+      })
+      .catch(function () { /* leave blank for manual entry */ })
+      .then(function () {
+        if (seq === weatherSeq) weather.placeholder = "";
+      });
+  }
+
+  /* ---------- toast & confirm dialog ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    var toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 6000);
+  }
+  var overlay = document.getElementById("overlay");
+  var confirmCallback = null;
+  function showConfirm(msg, okLabel, cb) {
+    document.getElementById("confirmMsg").innerHTML = msg;
+    document.getElementById("confirmOk").textContent = okLabel;
+    confirmCallback = cb;
+    overlay.classList.add("open");
+    document.getElementById("cancelConfirm").focus();
+  }
+  document.getElementById("cancelConfirm").addEventListener("click", function () {
+    overlay.classList.remove("open");
+    confirmCallback = null;
+  });
+  overlay.addEventListener("click", function (ev) {
+    if (ev.target === overlay) {
+      overlay.classList.remove("open");
+      confirmCallback = null;
+    }
+  });
+  document.getElementById("confirmOk").addEventListener("click", function () {
+    overlay.classList.remove("open");
+    var cb = confirmCallback;
+    confirmCallback = null;
+    if (cb) cb();
+  });
+
+  /* ---------- sheet events ---------- */
+  fields.forEach(function (el) {
+    el.addEventListener("input", function () {
+      if (el.classList.contains("numeric")) {
+        var cleaned = el.value.replace(/[^0-9,]/g, "");
+        if (cleaned !== el.value) el.value = cleaned;
+      }
+      dirty = true;
+      if (el === weather) {
+        weatherManual = true;
+        updateDateLine();
+      }
+      recalc();
+      save();
+    });
+    if (el.classList.contains("numeric")) {
+      el.addEventListener("focus", function () { el.value = el.value.replace(/,/g, ""); });
+      el.addEventListener("blur", function () {
+        var n = parseNum(el);
+        el.value = n === null ? "" : fmt(n);
+        recalc();
+        save();
+      });
+    }
+  });
+
+  dateInput.addEventListener("change", function () { setDate(dateInput.value); });
+  document.getElementById("prevDayBtn").addEventListener("click", function () {
+    setDate(addDaysStr(currentDate, -1));
+  });
+  document.getElementById("todayBtn").addEventListener("click", function () {
+    setDate(todayStr());
+  });
+  document.getElementById("nextDayBtn").addEventListener("click", function () {
+    setDate(addDaysStr(currentDate, 1));
+  });
+  document.getElementById("datePickBtn").addEventListener("click", function () {
+    if (dateInput.showPicker) {
+      try { dateInput.showPicker(); return; } catch (e) { /* fall through */ }
+    }
+    dateInput.focus();
+    dateInput.click();
+  });
+
+  /* Enter moves to the next single-line field */
+  var singles = fields.filter(function (el) { return el.tagName === "INPUT"; });
+  singles.forEach(function (el, i) {
+    el.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        var next = singles[ev.shiftKey ? i - 1 : i + 1];
+        if (next) { next.focus(); if (next.select) next.select(); }
+      }
+    });
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    showConfirm(
+      escapeHtml(dateLabel(currentDate)) + "の入力を消しますか？<br>" +
+      "要員配置は初期値に戻ります。他の日の記録は残ります。",
+      "この日を消す",
+      function () {
+        delete records[currentDate];
+        loadDate(currentDate);
+        showToast("この日の入力を消しました");
+      });
+  });
+
+  document.getElementById("printBtn").addEventListener("click", function () {
+    updateDateLine();
+    showToast("印刷画面が開かない場合は、ブラウザのメニューから「印刷」を選んでください（A4縦・1ページ）");
+    window.print();
+  });
+
+  /* ---------- statistics ---------- */
+  var period = "28";
+  var COLOR_2 = "#b3261e", COLOR_3 = "#2e6da4";
+  var BAN_COLORS = ["#2e6da4", "#2f9e6e", "#e08a2e"];
+
+  /* Numbers for one saved day. hasStamp / hasBan say whether the day
+     counts toward the stamp / 巻き取り statistics. */
+  function dayStats(dateStr, rec) {
+    var f = rec.fields;
+    var cols = {}, stampTotal = 0, hasStamp = false, two = 0;
+    STAMP_COLS.forEach(function (c) {
+      var n = parseNumStr(f["stamp-t-" + c.key]);
+      cols[c.key] = n;
+      if (n !== null) {
+        hasStamp = true;
+        stampTotal += n;
+        two += splitTwo(n, c.key, dateStr);
+      }
+    });
+    var ban = [1, 2, 3].map(function (i) { return parseNumStr(f["ban-" + i]); });
+    var banTotal = 0, hasBan = false;
+    ban.forEach(function (n) {
+      if (n !== null) { hasBan = true; banTotal += n; }
+    });
+    var d = parseDateStr(dateStr);
+    return {
+      date: dateStr,
+      weekday: d ? d.getDay() : 0,
+      weather: String(f.weather || "").trim(),
+      cols: cols,
+      hasStamp: hasStamp,
+      stampTotal: hasStamp ? stampTotal : null,
+      two: hasStamp ? two : null,
+      three: hasStamp ? stampTotal - two : null,
+      express: cols.express,
+      ban: ban,
+      hasBan: hasBan,
+      banTotal: hasBan ? banTotal : null
+    };
+  }
+  function allDayStats() {
+    return Object.keys(records).sort().map(function (d) {
+      return dayStats(d, records[d]);
+    }).filter(function (s) { return s.hasStamp || s.hasBan; });
+  }
+
+  function periodRange(all) {
+    var today = todayStr();
+    var d = parseDateStr(today);
+    if (period === "7") {
+      return { start: addDaysStr(today, -6), end: today, label: "直近7日" };
+    }
+    if (period === "28") {
+      return { start: addDaysStr(today, -27), end: today, label: "直近28日" };
+    }
+    if (period === "thisMonth") {
+      var start = formatDateStr(new Date(d.getFullYear(), d.getMonth(), 1));
+      var end = formatDateStr(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+      return { start: start, end: end, label: d.getFullYear() + "年" + (d.getMonth() + 1) + "月" };
+    }
+    if (period === "lastMonth") {
+      var s2 = formatDateStr(new Date(d.getFullYear(), d.getMonth() - 1, 1));
+      var e2 = formatDateStr(new Date(d.getFullYear(), d.getMonth(), 0));
+      var lm = parseDateStr(s2);
+      return { start: s2, end: e2, label: lm.getFullYear() + "年" + (lm.getMonth() + 1) + "月" };
+    }
+    /* all */
+    if (!all.length) return { start: today, end: today, label: "全期間" };
+    return { start: all[0].date, end: all[all.length - 1].date, label: "全期間" };
+  }
+
+  function niceCeil(v) {
+    if (v <= 0) return 1;
+    var pow = Math.pow(10, Math.floor(Math.log10(v)));
+    var n = v / pow;
+    var nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+    return nice * pow;
+  }
+
+  /* Stacked bar chart as inline SVG (no external library, so it also
+     works on the company PC). days: [{date, segments:[{value,color,name}]}] */
+  function stackedChart(days, ariaLabel) {
+    var W = 720, H = 264, mL = 56, mR = 8, mT = 20, mB = 36;
+    var plotW = W - mL - mR, plotH = H - mT - mB;
+    var maxTotal = 0;
+    days.forEach(function (day) {
+      var t = 0;
+      day.segments.forEach(function (s) { t += s.value; });
+      day.total = t;
+      if (t > maxTotal) maxTotal = t;
+    });
+    if (maxTotal <= 0) return "";
+    var yMax = niceCeil(maxTotal);
+    var slot = plotW / days.length;
+    var barW = Math.max(1, Math.min(34, slot * 0.72));
+    var showValues = days.length <= 31;
+    var labelStep = Math.max(1, Math.ceil(days.length / 12));
+    var out = ['<svg class="chart" viewBox="0 0 ' + W + " " + H +
+      '" role="img" aria-label="' + escapeHtml(ariaLabel) + '">'];
+    for (var g = 0; g <= 4; g++) {
+      var gv = yMax * g / 4;
+      var gy = mT + plotH - plotH * g / 4;
+      out.push('<line x1="' + mL + '" y1="' + gy + '" x2="' + (W - mR) +
+        '" y2="' + gy + '" stroke="' + (g === 0 ? "#999" : "#e2e2e2") + '"/>');
+      out.push('<text x="' + (mL - 6) + '" y="' + (gy + 4) +
+        '" text-anchor="end" font-size="11" fill="#666">' + fmt(gv) + "</text>");
+    }
+    days.forEach(function (day, i) {
+      var cx = mL + slot * i + slot / 2;
+      var x = cx - barW / 2;
+      var yCursor = mT + plotH;
+      var tip = shortLabel(day.date) + "（" + WEEKDAYS_SHORT[parseDateStr(day.date).getDay()] + "）合計 " + fmt(day.total);
+      day.segments.forEach(function (s) {
+        if (s.value > 0) tip += " / " + s.name + " " + fmt(s.value);
+      });
+      out.push("<g><title>" + escapeHtml(tip) + "</title>");
+      day.segments.forEach(function (s) {
+        if (s.value <= 0) return;
+        var h = plotH * s.value / yMax;
+        yCursor -= h;
+        out.push('<rect x="' + x.toFixed(1) + '" y="' + yCursor.toFixed(1) +
+          '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) +
+          '" fill="' + s.color + '"/>');
+      });
+      out.push("</g>");
+      if (showValues && day.total > 0) {
+        out.push('<text x="' + cx.toFixed(1) + '" y="' + (yCursor - 4).toFixed(1) +
+          '" text-anchor="middle" font-size="10.5" fill="#444">' + fmt(day.total) + "</text>");
+      }
+      if (i % labelStep === 0 || i === days.length - 1) {
+        var wd = parseDateStr(day.date).getDay();
+        out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 18) +
+          '" text-anchor="middle" font-size="11" fill="' +
+          (wd === 0 ? "#b3261e" : wd === 6 ? "#2e6da4" : "#666") + '">' +
+          shortLabel(day.date) + "</text>");
+        out.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 5) +
+          '" text-anchor="middle" font-size="10" fill="#999">' +
+          WEEKDAYS_SHORT[wd] + "</text>");
+      }
+    });
+    out.push("</svg>");
+    return out.join("");
+  }
+
+  function legendHtml(items) {
+    return '<div class="legend">' + items.map(function (it) {
+      return '<span><span class="dot" style="background:' + it.color + '"></span>' +
+        escapeHtml(it.name) + "</span>";
+    }).join("") + "</div>";
+  }
+
+  /* Every calendar day in [start, end], with stats or zeros, for charts. */
+  function chartDays(start, end, byDate, segmentsOf) {
+    var days = [];
+    var cur = start;
+    var guard = 0;
+    while (cur <= end && guard < 2000) {
+      days.push({ date: cur, segments: segmentsOf(byDate[cur] || null) });
+      cur = addDaysStr(cur, 1);
+      guard++;
+    }
+    return days;
+  }
+
+  function renderStats() {
+    save(); /* include what is on the sheet right now */
+    var all = allDayStats();
+    var range = periodRange(all);
+    var days = all.filter(function (s) {
+      return s.date >= range.start && s.date <= range.end;
+    });
+    var body = document.getElementById("statsBody");
+    if (!days.length) {
+      body.innerHTML =
+        '<p class="stats-summary">' + escapeHtml(range.label) + "</p>" +
+        '<div class="empty">まだデータがありません<br>' +
+        '<span style="font-size:13.5px">日誌に押印物数などを入れて保存すると、ここに統計が出ます</span></div>';
+      return;
+    }
+    var stampDays = days.filter(function (s) { return s.hasStamp; });
+    var banDays = days.filter(function (s) { return s.hasBan; });
+    var byDate = {};
+    days.forEach(function (s) { byDate[s.date] = s; });
+    /* Chart x-range: the period, but not into the future past the data. */
+    var chartEnd = range.end;
+    var lastData = days[days.length - 1].date;
+    if (chartEnd > todayStr() && chartEnd > lastData) {
+      chartEnd = lastData > todayStr() ? lastData : todayStr();
+    }
+
+    var html = [];
+    html.push('<p class="stats-summary">' + escapeHtml(range.label) +
+      "（" + shortLabel(range.start) + "〜" + shortLabel(range.end) + "）・記録 " +
+      days.length + "日分</p>");
+
+    /* 1. 押印物数 合計の推移（2号便・3号便の積み上げ） */
+    html.push("<h3>押印物数 合計の推移</h3>");
+    if (stampDays.length) {
+      html.push(legendHtml([
+        { name: "2号便結束", color: COLOR_2 },
+        { name: "3号便結束", color: COLOR_3 }
+      ]));
+      html.push(stackedChart(
+        chartDays(range.start, chartEnd, byDate, function (s) {
+          return [
+            { value: s && s.two ? s.two : 0, color: COLOR_2, name: "2号便" },
+            { value: s && s.three ? s.three : 0, color: COLOR_3, name: "3号便" }
+          ];
+        }), "押印物数 合計の推移グラフ"));
+    } else {
+      html.push('<p class="note-small">押印物数の記録はまだありません</p>');
+    }
+
+    /* 2. 列ごとの合計と1日平均 */
+    html.push("<h3>列ごとの合計と1日平均</h3>");
+    if (stampDays.length) {
+      var colTotals = {}, grand = 0, twoTotal = 0, threeTotal = 0;
+      STAMP_COLS.forEach(function (c) { colTotals[c.key] = 0; });
+      stampDays.forEach(function (s) {
+        STAMP_COLS.forEach(function (c) {
+          if (s.cols[c.key] !== null) colTotals[c.key] += s.cols[c.key];
+        });
+        grand += s.stampTotal;
+        twoTotal += s.two;
+        threeTotal += s.three;
+      });
+      var n = stampDays.length;
+      html.push('<table class="stat-table"><thead><tr><th>列</th><th>合計</th>' +
+        "<th>1日平均</th></tr></thead><tbody>");
+      STAMP_COLS.forEach(function (c) {
+        html.push("<tr><td>" + escapeHtml(c.label) + '</td><td class="num-cell">' +
+          fmt(colTotals[c.key]) + '</td><td class="num-cell">' +
+          fmtAvg(colTotals[c.key] / n) + "</td></tr>");
+      });
+      html.push('<tr class="total-row"><td>全体</td><td class="num-cell">' + fmt(grand) +
+        '</td><td class="num-cell">' + fmtAvg(grand / n) + "</td></tr>");
+      html.push("</tbody></table>");
+      var share2 = grand > 0 ? Math.round(twoTotal / grand * 1000) / 10 : 0;
+      var share3 = grand > 0 ? Math.round(threeTotal / grand * 1000) / 10 : 0;
+      html.push('<p class="share-line">2号便 ' + fmt(twoTotal) + "（" + share2 +
+        "%）／ 3号便 " + fmt(threeTotal) + "（" + share3 + "%）" +
+        '<span class="note-small">　平均は記録のある' + n + "日で割っています</span></p>");
+    } else {
+      html.push('<p class="note-small">押印物数の記録はまだありません</p>');
+    }
+
+    /* 3. 曜日ごとの平均合計（月〜日） */
+    html.push("<h3>曜日ごとの平均合計</h3>");
+    if (stampDays.length) {
+      var wdSum = [0, 0, 0, 0, 0, 0, 0], wdCount = [0, 0, 0, 0, 0, 0, 0];
+      stampDays.forEach(function (s) {
+        wdSum[s.weekday] += s.stampTotal;
+        wdCount[s.weekday]++;
+      });
+      var wdAvg = wdSum.map(function (sum, i) {
+        return wdCount[i] ? sum / wdCount[i] : null;
+      });
+      var wdMax = 0;
+      wdAvg.forEach(function (a) { if (a !== null && a > wdMax) wdMax = a; });
+      html.push('<div class="weekday-rows">');
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (wd) {
+        var avg = wdAvg[wd];
+        var pct = avg !== null && wdMax > 0 ? (avg / wdMax * 100) : 0;
+        var cls = wd === 0 ? " sun" : wd === 6 ? " sat" : "";
+        html.push('<div class="weekday-row"><span>' + WEEKDAYS_SHORT[wd] + '曜</span>' +
+          '<span class="bar-track"><span class="bar-fill' + cls +
+          '" style="display:block;width:' + pct.toFixed(1) + '%"></span></span>' +
+          '<span class="wd-val">' + (avg === null ? "—" : fmtAvg(avg)) +
+          ' <span class="wd-n">(' + wdCount[wd] + "日)</span></span></div>");
+      });
+      html.push("</div>");
+    } else {
+      html.push('<p class="note-small">押印物数の記録はまだありません</p>');
+    }
+
+    /* 4. ゆうパック巻き取り数 1〜3班別 */
+    html.push("<h3>ゆうパック巻き取り数（班別）</h3>");
+    if (banDays.length) {
+      var banTotals = [0, 0, 0], banGrand = 0;
+      banDays.forEach(function (s) {
+        s.ban.forEach(function (v, i) { if (v !== null) banTotals[i] += v; });
+        banGrand += s.banTotal;
+      });
+      var bn = banDays.length;
+      html.push('<table class="stat-table"><thead><tr><th>班</th><th>合計</th>' +
+        "<th>1日平均</th></tr></thead><tbody>");
+      banTotals.forEach(function (t, i) {
+        html.push("<tr><td>" + (i + 1) + '班</td><td class="num-cell">' + fmt(t) +
+          '</td><td class="num-cell">' + fmtAvg(t / bn) + "</td></tr>");
+      });
+      html.push('<tr class="total-row"><td>合計</td><td class="num-cell">' + fmt(banGrand) +
+        '</td><td class="num-cell">' + fmtAvg(banGrand / bn) + "</td></tr>");
+      html.push("</tbody></table>");
+      html.push(legendHtml([1, 2, 3].map(function (i) {
+        return { name: i + "班", color: BAN_COLORS[i - 1] };
+      })));
+      html.push(stackedChart(
+        chartDays(range.start, chartEnd, byDate, function (s) {
+          return [0, 1, 2].map(function (i) {
+            return {
+              value: s && s.ban[i] !== null ? s.ban[i] : 0,
+              color: BAN_COLORS[i], name: (i + 1) + "班"
+            };
+          });
+        }), "ゆうパック巻き取り数の推移グラフ"));
+    } else {
+      html.push('<p class="note-small">巻き取り数の記録はまだありません</p>');
+    }
+
+    /* 5. 日付ごとの一覧（タップでその日の日誌を開く） */
+    html.push("<h3>日付ごとの一覧</h3>");
+    html.push('<table class="stat-table day-list"><thead><tr>' +
+      "<th>日付</th><th>曜日</th><th>天候</th><th>押印合計</th><th>2号便</th>" +
+      "<th>3号便</th><th>速達</th><th>巻き取り</th></tr></thead><tbody>");
+    days.slice().reverse().forEach(function (s) {
+      function cell(v) {
+        return '<td class="num-cell">' + (v === null ? "—" : fmt(v)) + "</td>";
+      }
+      html.push('<tr data-date="' + s.date + '" title="タップでこの日の日誌を開く">' +
+        "<td>" + shortLabel(s.date) + "</td>" +
+        "<td>" + WEEKDAYS_SHORT[s.weekday] + "</td>" +
+        '<td class="weather-cell">' + escapeHtml(s.weather || "—") + "</td>" +
+        cell(s.stampTotal) + cell(s.two) + cell(s.three) +
+        cell(s.express) + cell(s.banTotal) + "</tr>");
+    });
+    html.push("</tbody></table>");
+    html.push('<p class="note-small">行をタップすると、その日の日誌を開きます</p>');
+
+    body.innerHTML = html.join("");
+    body.querySelectorAll(".day-list tbody tr").forEach(function (tr) {
+      tr.addEventListener("click", function () {
+        showView("log");
+        setDate(tr.getAttribute("data-date"));
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+
+  /* ---------- CSV & backup ---------- */
+  function download(filename, text, type) {
+    var blob = new Blob([text], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  function csvCell(v) {
+    var s = v === null || v === undefined ? "" : String(v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  document.getElementById("csvBtn").addEventListener("click", function () {
+    save();
+    var all = allDayStats();
+    var range = periodRange(all);
+    var days = all.filter(function (s) {
+      return s.date >= range.start && s.date <= range.end;
+    });
+    if (!days.length) {
+      showToast("この期間にはまだデータがありません");
+      return;
+    }
+    var rows = [[
+      "日付", "曜日", "天候", "自動押印N6", "小型手押印", "定形外・ゆうメール",
+      "速達類", "押印合計", "2号便結束", "3号便結束",
+      "巻き取り1班", "巻き取り2班", "巻き取り3班", "巻き取り合計"
+    ]];
+    days.forEach(function (s) {
+      rows.push([
+        s.date, WEEKDAYS[s.weekday], s.weather,
+        s.cols.auto, s.cols.hand, s.cols.other, s.cols.express,
+        s.stampTotal, s.two, s.three,
+        s.ban[0], s.ban[1], s.ban[2], s.banTotal
+      ]);
+    });
+    var csv = "\ufeff" + rows.map(function (r) {
+      return r.map(csvCell).join(",");
+    }).join("\r\n") + "\r\n";
+    download("郵便日誌統計_" + range.start + "_" + range.end + ".csv",
+      csv, "text/csv;charset=utf-8");
+    showToast("CSVをダウンロードしました（" + days.length + "日分）");
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    save();
+    var count = Object.keys(records).length;
+    if (!count) {
+      showToast("まだ保存された記録がありません");
+      return;
+    }
+    download("郵便日誌バックアップ_" + todayStr() + ".json", JSON.stringify({
+      app: "you-bian-ri-zhi", version: 2,
+      exportedAt: new Date().toISOString(), records: records
+    }, null, 2), "application/json");
+    showToast("バックアップを書き出しました（" + count + "日分）");
+  });
+
+  var importFile = document.getElementById("importFile");
+  document.getElementById("importBtn").addEventListener("click", function () {
+    importFile.value = "";
+    importFile.click();
+  });
+  importFile.addEventListener("change", function () {
+    var file = importFile.files && importFile.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var incoming = null;
+      try {
+        var data = JSON.parse(String(reader.result || ""));
+        var src = data && data.records && typeof data.records === "object"
+          ? data.records : null;
+        if (src) {
+          incoming = {};
+          Object.keys(src).forEach(function (d) {
+            if (!isDateStr(d)) return;
+            var rec = sanitizeRecord(src[d]);
+            if (rec) incoming[d] = rec;
+          });
+        }
+      } catch (e) { incoming = null; }
+      if (!incoming || !Object.keys(incoming).length) {
+        showToast("読み込めるバックアップではありませんでした");
+        return;
+      }
+      var dates = Object.keys(incoming).sort();
+      var overwrite = dates.filter(function (d) {
+        return Object.prototype.hasOwnProperty.call(records, d);
+      }).length;
+      showConfirm(
+        "バックアップ（" + dates.length + "日分、" + shortLabel(dates[0]) + "〜" +
+        shortLabel(dates[dates.length - 1]) + "）を読み込みますか？" +
+        (overwrite ? "<br>同じ日付の記録 " + overwrite + "日分は上書きされます。" : ""),
+        "読み込む",
+        function () {
+          save(); /* flush the open sheet before merging */
+          dates.forEach(function (d) { records[d] = incoming[d]; });
+          persist();
+          loadDate(currentDate);
+          renderStats();
+          showToast("バックアップを読み込みました（" + dates.length + "日分）");
+        });
+    };
+    reader.onerror = function () {
+      showToast("ファイルを読めませんでした");
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- view switching ---------- */
+  var statsView = document.getElementById("statsView");
+  function showView(view) {
+    var isStats = view === "stats";
+    document.body.classList.toggle("view-stats", isStats);
+    statsView.hidden = !isStats;
+    document.getElementById("tabLog").classList.toggle("active", !isStats);
+    document.getElementById("tabStats").classList.toggle("active", isStats);
+    document.getElementById("tabLog").setAttribute("aria-pressed", String(!isStats));
+    document.getElementById("tabStats").setAttribute("aria-pressed", String(isStats));
+    if (isStats) renderStats();
+  }
+  document.getElementById("tabLog").addEventListener("click", function () {
+    showView("log");
+  });
+  document.getElementById("tabStats").addEventListener("click", function () {
+    showView("stats");
+    window.scrollTo(0, 0);
+  });
+  document.querySelectorAll(".periods button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      period = btn.getAttribute("data-period");
+      document.querySelectorAll(".periods button").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      renderStats();
+    });
+  });
+
+  /* ---------- start ---------- */
+  loadStorage();
+  loadDate(currentDate);
+})();
+</script>
+</body>
+</html>
